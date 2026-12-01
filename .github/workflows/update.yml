@@ -29,6 +29,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - name: 連線測試
+        continue-on-error: true
+        run: python diag.py
       # 證交所／期交所偶爾逾時：最多試 3 次，還是失敗就先用舊資料發布，下次執行會自動補抓
       - name: 補抓新的交易日
         if: github.event_name != 'push'

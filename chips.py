@@ -11,6 +11,7 @@
 import csv
 import io
 import json
+import os
 import ssl
 import sys
 import time
@@ -270,4 +271,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        # 在 GitHub Actions 上把錯誤寫成公開的註記（不用登入也看得到）
+        if os.environ.get("GITHUB_ACTIONS"):
+            import traceback
+            where = traceback.extract_tb(e.__traceback__)[-1]
+            print(f"::error title=chips.py 抓取失敗::{type(e).__name__}: {e}（{where.name} 第 {where.lineno} 行）", flush=True)
+        raise
