@@ -45,17 +45,28 @@ def to_number(text):
     return float(text.replace(",", ""))
 
 
+def download(req, timeout):
+    """下載一個網址；逾時或連線錯誤就等一下再試（最多 3 次），錯誤訊息標明是哪個網站"""
+    host = urllib.parse.urlsplit(req.full_url).hostname
+    for attempt in range(1, 4):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=SSL_CONTEXT) as resp:
+                return resp.read()
+        except Exception as e:
+            if attempt == 3:
+                raise RuntimeError(f"{host} 連續 3 次失敗：{type(e).__name__}: {e}") from e
+            print(f"{host} 第 {attempt} 次失敗（{type(e).__name__}: {e}），{attempt * 15} 秒後重試", flush=True)
+            time.sleep(attempt * 15)
+
+
 def twse(url):
     time.sleep(TWSE_PAUSE)
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=30, context=SSL_CONTEXT) as resp:
-        return json.load(resp)
+    return json.loads(download(urllib.request.Request(url, headers=HEADERS), 30))
 
 
 def taifex_csv(url, params):
     req = urllib.request.Request(url, data=urllib.parse.urlencode(params).encode(), headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=60, context=SSL_CONTEXT) as resp:
-        text = resp.read().decode("big5", "replace")
+    text = download(req, 60).decode("big5", "replace")
     return list(csv.reader(io.StringIO(text)))[1:]
 
 
@@ -176,8 +187,7 @@ OPENAPI = {
 def openapi_rows(kind):
     """把期交所 OpenAPI 的 JSON 轉成跟下載頁 CSV 一樣的欄位位置"""
     req = urllib.request.Request("https://openapi.taifex.com.tw/v1/" + OPENAPI[kind], headers={**HEADERS, "accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=60, context=SSL_CONTEXT) as resp:
-        data = json.load(resp)
+    data = json.loads(download(req, 60))
     day = lambda s: f"{s[:4]}/{s[4:6]}/{s[6:]}"
     if kind in ("txf", "mxf"):
         code = {"txf": "臺股期貨", "mxf": "小型臺指期貨"}[kind]
@@ -252,14 +262,21 @@ def main():
 
     print(f"抓取 {start} ~ {end}", flush=True)
     days = taiex_and_volume(start, end)
-    fut = futures(start, end) if days else {}
+    try:
+        fut = futures(start, end) if days else {}
+    except Exception as e:
+        # 期交所抓不到時先存現貨資料；期貨欄位留空，下次執行會從這天開始補
+        fut = {}
+        msg = f"期交所資料抓取失敗，先跳過：{e}"
+        print(f"::warning title=期貨資料未更新::{msg}" if os.environ.get("GITHUB_ACTIONS") else msg, flush=True)
     for n, day in enumerate(sorted(days), 1):
         d = date.fromisoformat(day)
         try:
             days[day].update(institutions(d))
             days[day]["margin"] = margin(d)
         except Exception as e:
-            print(f"{day} 抓取失敗：{e}", flush=True)
+            msg = f"{day} 法人或融資抓取失敗：{e}"
+            print(f"::warning title=現貨資料未更新::{msg}" if os.environ.get("GITHUB_ACTIONS") else msg, flush=True)
         days[day].update(fut.get(day, {}))
         print(f"[{n}/{len(days)}] {day}{'' if complete(days[day]) else '（資料還沒公布齊）'}", flush=True)
 

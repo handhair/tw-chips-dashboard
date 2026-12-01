@@ -5,6 +5,8 @@ on:
   schedule:
     # 週一到週五 09:30 UTC = 台灣時間下午 5:30（法人與融資資料都公布之後；GitHub 排程可能晚 5～30 分鐘）
     - cron: "30 9 * * 1-5"
+    # 備援：台灣時間晚上 10 點再跑一次（資料已完整就什麼都不做）
+    - cron: "0 14 * * 1-5"
   # 改了網頁或程式推上來時也重新發布
   push:
     branches: [main]
@@ -32,18 +34,14 @@ jobs:
       - name: 連線測試
         continue-on-error: true
         run: python diag.py
-      # 證交所／期交所偶爾逾時：最多試 3 次，還是失敗就先用舊資料發布，下次執行會自動補抓
+      # 每個連線在 chips.py 裡會自己重試；還是失敗就先用舊資料發布，下次執行會自動補抓
+      # 失敗原因會寫成註記，在 Actions 頁面不用登入也看得到
       - name: 補抓新的交易日
         if: github.event_name != 'push'
         continue-on-error: true
         env:
           TZ: Asia/Taipei
-        run: |
-          for i in 1 2 3; do
-            python chips.py && exit 0
-            echo "第 $i 次失敗，2 分鐘後重試"; sleep 120
-          done
-          exit 1
+        run: python chips.py
       - name: 有新資料就 commit
         if: github.event_name != 'push'
         run: |
