@@ -2806,7 +2806,7 @@
   "foreign_spot": 343.8,
   "trust_spot": 92.3,
   "dealer_spot": 72.3,
-  "margin": null,
+  "margin": 4378.9,
   "dealer_txf": -3980,
   "trust_txf": 105536,
   "foreign_txf": -106688,
