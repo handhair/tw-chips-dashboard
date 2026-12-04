@@ -2812,5 +2812,19 @@
   "foreign_txf": -106688,
   "retail_ratio": -16.7,
   "pcr_oi": 71.83
+ },
+ {
+  "date": "2026-12-04",
+  "taiex": 40963.46,
+  "turnover": 8834,
+  "foreign_spot": -412.2,
+  "trust_spot": 74.1,
+  "dealer_spot": -49.2,
+  "margin": 4369.8,
+  "dealer_txf": -1966,
+  "trust_txf": 101523,
+  "foreign_txf": -103586,
+  "retail_ratio": -11.53,
+  "pcr_oi": 57.9
  }
 ]
