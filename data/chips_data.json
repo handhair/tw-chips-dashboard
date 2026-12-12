@@ -2886,8 +2886,11 @@
  {
   "date": "2026-12-11",
   "taiex": 36814.39,
-  "turnover": 6135,
-  "margin": null,
+  "turnover": 6197,
+  "foreign_spot": -501.9,
+  "trust_spot": -97.2,
+  "dealer_spot": -108.5,
+  "margin": 4238.2,
   "dealer_txf": 396,
   "trust_txf": 94735,
   "foreign_txf": -96653,
